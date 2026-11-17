@@ -94,10 +94,10 @@ const FOCO = [
   [14,"O ambiente muda","O lugar, o clima ou as circunstâncias ao redor se transformam."],
   [26,"Um personagem age","Alguém já conhecido toma uma iniciativa própria.","npc"],
   [33,"Novo personagem","Alguém novo entra em cena."],
-  [44,"Um fio avança","Algo aproxima você de resolver um dos fios.","fio"],
-  [52,"Um fio se complica","Um dos fios fica mais difícil ou mais perigoso.","fio"],
-  [56,"Um fio se encerra","Um dos fios termina, bem ou mal, por motivos alheios a você.","fio"],
-  [62,"Surge um novo fio","Uma nova meta, dívida ou mistério aparece."],
+  [44,"Uma trama avança","Algo aproxima você de resolver uma das tramas.","fio"],
+  [52,"Uma trama se complica","Uma das tramas fica mais difícil ou mais perigosa.","fio"],
+  [56,"Uma trama se encerra","Uma das tramas termina, bem ou mal, por motivos alheios a você.","fio"],
+  [62,"Surge uma nova trama","Uma nova meta, dívida ou mistério aparece. Use o Criador para começá-la."],
   [70,"Revelação","Um segredo vem à tona."],
   [78,"Uma ameaça surge","Perigo novo e imediato."],
   [84,"Oportunidade","Algo a seu favor: um recurso, uma brecha, uma ajuda."],
@@ -136,3 +136,152 @@ const MS = {
 const THREAT = ["Baixa","Baixa","Moderada","Moderada","Alta","Alta","Perigosa","Perigosa","Mortal","Mortal"];
 const DMG = ["1d6","1d6","1d8","1d8","2d6","2d6","2d8","2d8","3d8","3d8"];
 const SIZE_MULT = [0.5, 0.75, 1, 1.25, 1.6, 2];
+
+/* ---------- Criador de aventura ---------- */
+/* Temas: o jogador ordena por prioridade. No d10: 1–4 = 1º tema, 5–7 = 2º, 8–9 = 3º, 10 = d2 entre o 4º e o 5º. */
+const TEMAS = {acao: "Ação", tensao: "Tensão", misterio: "Mistério", social: "Social", pessoal: "Pessoal"};
+const TEMA_DESC = {
+  acao: "combate, perseguição e perigo físico",
+  tensao: "ameaças, suspense e pressão",
+  misterio: "segredos, pistas e investigação",
+  social: "alianças, conversas e facções",
+  pessoal: "passado, laços e escolhas do seu personagem"
+};
+const FAIXA_TEMA = ["1–4", "5–7", "8–9", "10 · d2: 1", "10 · d2: 2"];
+
+/* Ponto de trama: [nome, descrição, personagens envolvidos (0–2), especial?] */
+const P_CONCLUSAO = ["Conclusão", "Esta trama chega ao fim neste ponto de virada. Os outros pontos levam até esse desfecho.", 0, "conclusao"];
+const P_NADA = ["Sem ponto", "Este passo não acontece. O ponto de virada fica mais curto.", 0, "nada"];
+const comEspeciais = lista => [P_CONCLUSAO, ...lista, P_NADA];
+const PONTOS = {
+  acao: comEspeciais([
+    ["Emboscada", "Alguém ataca de surpresa.", 1],
+    ["Perseguição", "Alguém foge ou persegue, e a distância importa.", 1],
+    ["Combate inevitável", "Não há conversa possível: é lutar ou cair.", 1],
+    ["Terreno traiçoeiro", "O ambiente vira obstáculo: queda, desabamento, correnteza.", 0],
+    ["Corrida contra o tempo", "Algo vai acontecer se não for impedido agora.", 0],
+    ["Duelo", "Um confronto direto entre dois lados.", 1],
+    ["Resgate sob ataque", "Alguém precisa ser salvo no meio do perigo.", 1],
+    ["Reforços chegam", "Mais gente entra no conflito, de um dos lados.", 1],
+    ["Recurso perdido", "Uma arma, ferramenta ou meio de transporte quebra ou é tomado.", 0],
+    ["Fuga desesperada", "Recuar é a única saída.", 0],
+    ["Sabotagem", "Algo é destruído ou desativado de propósito.", 1],
+    ["Criatura perigosa", "Uma fera ou monstro entra em cena. Use o gerador de monstros se quiser.", 0],
+    ["Cerco", "Um lugar é cercado; ninguém entra nem sai.", 0],
+    ["Explosão de violência", "Uma situação tensa estoura de repente.", 1],
+    ["Ferimento grave", "Alguém sai machucado de verdade.", 1],
+    ["Vitória com custo", "Um lado vence, mas paga caro por isso.", 0],
+    ["Armadilha disparada", "Um mecanismo ou plano preparado entra em ação.", 0],
+    ["Captura", "Alguém é preso ou levado.", 1],
+    ["Lugar arrasado", "Um local importante é destruído.", 0],
+    ["Hora de se preparar", "Há um momento para treinar, planejar ou se equipar antes do perigo.", 0],
+    ["Proeza física", "Algo exige força, agilidade ou resistência fora do comum.", 0],
+    ["O inimigo recua", "O oponente bate em retirada, por um motivo que ainda não está claro.", 1],
+    ["Aliado sob ataque", "Alguém do seu lado vira alvo.", 1]
+  ]),
+  tensao: comEspeciais([
+    ["Ameaça velada", "Alguém deixa claro o que pode acontecer.", 1],
+    ["Prazo encurta", "O tempo disponível diminui de repente.", 0],
+    ["Mau presságio", "Um aviso, rastro ou sinal do que está por vir.", 0],
+    ["Desconfiança", "Alguém próximo levanta suspeitas.", 1],
+    ["Chantagem", "Alguém exige algo em troca de silêncio ou segurança.", 1],
+    ["Isolamento", "Você fica longe de ajuda e de aliados.", 0],
+    ["Algo não se encaixa", "Um detalhe está errado e incomoda.", 0],
+    ["Olhos em você", "Alguém acompanha cada passo seu.", 1],
+    ["Equilíbrio frágil", "Uma situação estável pode desmoronar a qualquer momento.", 0],
+    ["Recursos no fim", "Comida, luz, dinheiro ou fôlego estão acabando.", 0],
+    ["Escolha impossível", "Duas coisas importam e só uma pode ser salva.", 0],
+    ["Ultimato", "Alguém dá uma ordem com consequência clara se for recusada.", 1],
+    ["Reputação em jogo", "Algo pode manchar o seu nome.", 0],
+    ["Doença ou maldição", "Algo começa a afetar o corpo ou a sorte de alguém.", 1],
+    ["Algo se aproxima", "Um som, uma sombra, uma presença que ainda não dá para ver.", 0],
+    ["Refúgio exposto", "Um lugar seguro deixa de ser.", 0],
+    ["Dívida cobrada", "Alguém aparece para receber o que é dele.", 1],
+    ["Aliado vacila", "Alguém do seu lado começa a duvidar.", 1],
+    ["A lei aperta", "Guardas, regras ou autoridades se voltam contra você.", 1],
+    ["Por um triz", "A catástrofe passa raspando, desta vez.", 0],
+    ["A ameaça cresce", "O problema principal fica maior.", 0],
+    ["Atrito no grupo", "Discussão, ciúme ou rivalidade entre aliados.", 2],
+    ["Calmaria suspeita", "Tudo está quieto demais.", 0]
+  ]),
+  misterio: comEspeciais([
+    ["Pista", "Algo aponta numa direção.", 0],
+    ["Pista falsa", "Algo leva a uma conclusão errada.", 0],
+    ["Testemunha", "Alguém viu alguma coisa.", 1],
+    ["Segredo exposto", "Algo escondido vem à tona.", 1],
+    ["Identidade falsa", "Alguém não é quem diz ser.", 1],
+    ["Desaparecimento", "Alguém ou algo some sem explicação.", 1],
+    ["Mensagem cifrada", "Um recado que precisa ser decifrado.", 0],
+    ["Passagem escondida", "Uma sala, trilha ou caminho que ninguém conhecia.", 0],
+    ["Objeto enigmático", "Um item de origem ou função desconhecida.", 0],
+    ["Memória ressignificada", "Algo do passado ganha um novo sentido.", 0],
+    ["Ligação inesperada", "Duas coisas que pareciam separadas estão conectadas.", 2],
+    ["Fenômeno estranho", "Acontece algo sem explicação aparente.", 0],
+    ["Mentira descoberta", "Você percebe que alguém mentiu.", 1],
+    ["Registro escrito", "Uma carta, diário ou documento com informação.", 0],
+    ["Boato", "Algo que todos comentam, verdadeiro ou não.", 0],
+    ["Peça que falta", "Falta uma informação essencial para entender o todo.", 0],
+    ["Investigação barrada", "Alguém impede que você descubra mais.", 1],
+    ["Vítima", "Alguém sofreu algo que precisa ser explicado.", 1],
+    ["O motivo aparece", "Você entende por que alguém agiu como agiu.", 1],
+    ["Versões em conflito", "Dois relatos se contradizem.", 2],
+    ["Símbolo recorrente", "Um sinal ou padrão aparece de novo.", 0],
+    ["Rosto por trás", "Alguém é revelado como responsável pelos acontecimentos.", 1],
+    ["Meia verdade", "Você descobre uma parte, mas não tudo.", 0]
+  ]),
+  social: comEspeciais([
+    ["Negociação", "Dois lados tentam chegar a um acordo.", 1],
+    ["Nova aliança", "Alguém se oferece para ajudar.", 1],
+    ["Favor pedido", "Alguém precisa de você.", 1],
+    ["Reunião cheia", "Uma festa, feira ou assembleia com muitos interesses.", 0],
+    ["Lealdades divididas", "Ajudar um significa trair outro.", 2],
+    ["Convencer alguém", "Alguém precisa ser persuadido.", 1],
+    ["Falam de você", "Corre um boato a seu respeito.", 0],
+    ["Uma facção age", "Um grupo organizado faz seu movimento.", 0],
+    ["Quem manda", "Alguém com poder impõe sua vontade.", 1],
+    ["Acordo rompido", "Uma promessa não é cumprida.", 1],
+    ["Presente interessado", "Uma oferta generosa que esconde algo.", 1],
+    ["Briga em público", "Um conflito diante de testemunhas.", 2],
+    ["Costume local", "Uma tradição do lugar muda o rumo das coisas.", 0],
+    ["Intermediário", "Alguém se oferece para fazer a ponte, por um preço.", 1],
+    ["Rival", "Alguém quer a mesma coisa que você.", 1],
+    ["Julgamento", "Alguém é acusado e precisa responder.", 1],
+    ["Abrigo oferecido", "Comida, descanso ou proteção, de alguém inesperado.", 1],
+    ["Traição", "Um aliado vira as costas.", 1],
+    ["O poder muda de mãos", "Quem mandava já não manda.", 1],
+    ["O povo reage", "Uma multidão toma partido.", 0],
+    ["Ofensa sem querer", "Você ofende alguém importante.", 1],
+    ["Reconciliação", "Uma briga antiga pode terminar.", 2],
+    ["Convite", "Alguém chama você para um lugar ou evento.", 1]
+  ]),
+  pessoal: comEspeciais([
+    ["O passado volta", "Alguém ou algo da sua história reaparece.", 1],
+    ["Dúvida", "Você questiona suas escolhas ou crenças.", 0],
+    ["Laço afetivo", "Uma relação próxima ganha destaque.", 1],
+    ["Perda", "Algo ou alguém querido se vai.", 1],
+    ["Promessa", "Você faz ou é lembrado de um compromisso.", 1],
+    ["Tentação", "Aparece algo que você deseja, com um preço.", 0],
+    ["Medo antigo", "Você encara algo que teme.", 0],
+    ["Herança", "Algo é deixado para você.", 1],
+    ["Pausa para respirar", "Um momento calmo para conversar e se recompor.", 1],
+    ["Culpa", "Chega a consequência de algo que você fez.", 0],
+    ["Reconhecimento", "Alguém valoriza o que você fez.", 1],
+    ["Velho conhecido no caminho", "Alguém que sabe tudo sobre você se põe contra você.", 1],
+    ["Sonho ou visão", "Uma imagem que pede interpretação.", 0],
+    ["Família", "Parentes, ou quem é como família, entram em cena.", 1],
+    ["Meta pessoal", "Uma chance de avançar algo que só você quer.", 0],
+    ["Ferida antiga", "Uma dor física ou emocional retorna.", 0],
+    ["Conselho", "Alguém mais experiente ensina ou orienta.", 1],
+    ["Dilema moral", "O certo e o fácil apontam para lados opostos.", 0],
+    ["Seu segredo em risco", "Algo que você esconde pode ser descoberto.", 1],
+    ["Transformação", "O que você viveu muda quem você é.", 0],
+    ["Pedido íntimo", "Alguém próximo precisa muito de você.", 1],
+    ["Orgulho", "O orgulho, seu ou de alguém, atrapalha.", 1],
+    ["Lar ameaçado", "Algo acontece ao lugar que você chama de casa.", 0]
+  ])
+};
+
+/* Criador de personagem */
+const TRACO_ESPECIAL = ["Tem um dom sobrenatural","Vem de muito longe","Sabe algo que ninguém sabe","Está fugindo de alguém","Esconde um poder","É mais velho do que aparenta","Carrega uma maldição","Tem contatos importantes","É procurado pela lei","Anda com um animal ou companheiro fiel",
+  "Possui um objeto valioso","Deve um favor a alguém perigoso","Vive uma vida dupla","Perdeu a memória","É herdeiro de algo grande","Tem uma habilidade rara","Está doente","Dedica a vida a uma causa","Está apaixonado","Nada fora do comum, até onde se sabe"];
+const RELACAO = ["Um completo desconhecido","Conhecido de vista","Velho amigo","Rival","Parente distante","Alguém a quem você deve","Alguém que deve a você","Antigo aliado que se afastou","Admirador seu","Inimigo declarado"];

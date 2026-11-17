@@ -1,7 +1,7 @@
 {
   "formato": "mestre-solo/sessao",
-  "versao": 1,
-  "exportadoEm": "2026-11-12T21:21:15.532Z",
+  "versao": 2,
+  "exportadoEm": "2026-11-16T20:15:42.825Z",
   "estado": {
     "caos": 5,
     "cena": 1,
@@ -10,18 +10,35 @@
     "probabilidade": 4,
     "nivelMonstro": 0,
     "cenaEsperada": "",
+    "temas": [
+      "acao",
+      "tensao",
+      "misterio",
+      "social",
+      "pessoal"
+    ],
+    "reforcarPeso": true,
     "fios": [
-      "Descobrir quem incendiou o moinho"
+      {
+        "texto": "Descobrir quem incendiou o moinho",
+        "peso": 2
+      }
     ],
     "personagens": [
-      "Bento, o moleiro",
-      "Irmã Odila, curandeira"
+      {
+        "texto": "Bento, o moleiro",
+        "peso": 1
+      },
+      {
+        "texto": "Irmã Odila, curandeira",
+        "peso": 2
+      }
     ]
   },
   "eventos": [
     {
-      "id": "mwe1ytis47pzf",
-      "quando": "2026-11-12T21:21:15.508Z",
+      "id": "mwjpdxp0crs2n",
+      "quando": "2026-11-16T20:15:42.804Z",
       "cena": 1,
       "origem": "oraculo",
       "foco": "Um personagem age",
@@ -32,10 +49,11 @@
       "rolagemFoco": 22
     }
   ],
+  "viradas": [],
   "historico": [
     {
-      "id": "mwe1ytisi7r49",
-      "quando": "2026-11-12T21:21:15.508Z",
+      "id": "mwjpdxp1s1l0d",
+      "quando": "2026-11-16T20:15:42.804Z",
       "cena": 1,
       "tipo": "oraculo",
       "titulo": "Oráculo",
@@ -57,12 +75,12 @@
       ]
     },
     {
-      "id": "mwe1ytis621kv",
-      "quando": "2026-11-12T21:21:15.508Z",
+      "id": "mwjpdxp11n8t4",
+      "quando": "2026-11-16T20:15:42.804Z",
       "cena": 1,
       "tipo": "evento",
       "titulo": "Evento aleatório (do oráculo)",
-      "eventoId": "mwe1ytis47pzf",
+      "eventoId": "mwjpdxp0crs2n",
       "itens": [
         {
           "rotulo": "Foco",
@@ -86,8 +104,8 @@
       ]
     },
     {
-      "id": "mwe1ytisp994c",
-      "quando": "2026-11-12T21:21:15.508Z",
+      "id": "mwjpdxp16tjlr",
+      "quando": "2026-11-16T20:15:42.804Z",
       "cena": 1,
       "tipo": "nota",
       "titulo": "Anotação",

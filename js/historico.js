@@ -46,7 +46,7 @@ function renderHistorico(){
   h.forEach(e => conta[e.tipo] = (conta[e.tipo] || 0) + 1);
   const cenas = new Set(h.map(e => e.cena)).size;
   $("#histStats").innerHTML = [
-    [h.length, "Registros"], [S.eventos.length, "Eventos"], [conta.oraculo || 0, "Perguntas"], [cenas, "Cenas jogadas"], [S.caos, "Caos atual"]
+    [h.length, "Registros"], [S.eventos.length, "Eventos"], [S.viradas.length, "Viradas"], [conta.oraculo || 0, "Perguntas"], [cenas, "Cenas jogadas"], [S.caos, "Caos atual"]
   ].map(([n, r]) => `<div><b>${n}</b><span>${r}</span></div>`).join("");
 
   $("#histChips").innerHTML = [["todos", "Tudo", h.length], ...Object.entries(TIPOS).map(([k, v]) => [k, v, conta[k] || 0])]
@@ -102,7 +102,7 @@ function lerArquivo(arquivo){
   leitor.onload = () => {
     try {
       sessaoPendente = lerSessao(String(leitor.result));
-      $("#importInfo").innerHTML = `<b>${esc(arquivo.name)}</b>: ${sessaoPendente.historico.length} registros, ${sessaoPendente.eventos.length} eventos, cena ${sessaoPendente.cena}, Caos ${sessaoPendente.caos}, ${sessaoPendente.fios.length} fios e ${sessaoPendente.personagens.length} personagens. Carregar substitui a sessão atual; baixe o JSON atual antes se quiser guardá-la.`;
+      $("#importInfo").innerHTML = `<b>${esc(arquivo.name)}</b>: ${sessaoPendente.historico.length} registros, ${sessaoPendente.eventos.length} eventos, cena ${sessaoPendente.cena}, Caos ${sessaoPendente.caos}, ${sessaoPendente.fios.length} tramas, ${sessaoPendente.personagens.length} personagens e ${sessaoPendente.viradas.length} pontos de virada. Carregar substitui a sessão atual; baixe o JSON atual antes se quiser guardá-la.`;
       $("#importBox").hidden = false;
       status("");
     } catch (e) {

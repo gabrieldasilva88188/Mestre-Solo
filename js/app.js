@@ -28,12 +28,24 @@ function renderProb(){
   p.push(`NÃO excepcional ${b.enIni === 100 ? "00" : f(b.enIni) + "–00"}`);
   $("#bandlegend").textContent = p.join(" · ");
 }
+let editando = null; /* {lista, i} do item sendo renomeado */
 function renderListas(){
-  const li = (arr, tipo) => arr.length
-    ? arr.map((t, i) => `<li><span>${esc(t)}</span><button class="xbtn" data-del="${tipo}" data-i="${i}" aria-label="Remover ${esc(t)}">×</button></li>`).join("")
-    : `<li class="empty">Lista vazia.</li>`;
+  const li = (arr, tipo) => {
+    if (!arr.length) return `<li class="empty">Lista vazia.</li>`;
+    const fx = faixasPonderadas(arr);
+    return arr.map((t, i) => {
+      if (editando && editando.lista === tipo && editando.i === i)
+        return `<li><span class="slot">${fx[i]}</span><form class="addrow txt" data-editform="${tipo}" data-i="${i}"><input class="inp" id="edit-${tipo}" value="${esc(t.texto)}" aria-label="Novo nome"><button class="btn small" type="submit">Salvar</button></form></li>`;
+      return `<li><span class="slot">${fx[i]}</span><span class="txt">${esc(t.texto)}</span>`
+        + `<button class="peso" data-peso="${tipo}" data-i="${i}" title="Peso no sorteio" aria-label="Peso ${t.peso} de ${PESO_MAX}. Clique para mudar.">${"●".repeat(t.peso)}${"○".repeat(PESO_MAX - t.peso)}</button>`
+        + `<button class="xbtn" data-edit="${tipo}" data-i="${i}" aria-label="Renomear ${esc(t.texto)}">✎</button>`
+        + `<button class="xbtn" data-del="${tipo}" data-i="${i}" aria-label="Remover ${esc(t.texto)}">×</button></li>`;
+    }).join("");
+  };
   $("#threadList").innerHTML = li(S.fios, "fios");
   $("#npcList").innerHTML = li(S.personagens, "personagens");
+  renderSeletorTrama();
+  if (editando){ const inp = $("#edit-" + editando.lista); if (inp){ inp.focus(); inp.select(); } }
 }
 function renderTabelas(){
   $("#tiles").innerHTML = INSP.map((t, i) => `<button data-insp="${i}">${esc(t.nome)}<span>${esc(t.dados)}</span></button>`).join("");
@@ -42,6 +54,12 @@ function renderTabelas(){
   let html = bloco("Foco do evento", "d100", FOCO.map((f, i) => [`${f2(i ? FOCO[i - 1][0] + 1 : 1)}–${f[0] === 100 ? "00" : f2(f[0])}`, f[1]]));
   html += bloco("Reação de personagem", "2d6", REACAO.map((r, i) => { const lo = i ? REACAO[i - 1][0] + 1 : 2; return [lo === r[0] ? String(lo) : `${lo}–${r[0]}`, `${r[1]}: ${r[2]}`]; }));
   html += TABLE_INFO.map(([id, nome]) => { const t = T[id], fx = faixas(t.length); return bloco(nome, "d" + dadoPara(t.length), t.map((v, i) => [fx[i], v])); }).join("");
+  html += bloco("Criador: tema do ponto", "d10", FAIXA_TEMA.map((fx, i) => [fx, `${i + 1}º tema da sua ordem`]));
+  for (const k of Object.keys(PONTOS)){ const fx = faixas(PONTOS[k].length); html += bloco(`Criador: pontos de ${TEMAS[k]}`, "d100", PONTOS[k].map((p, i) => [fx[i], `${p[0]}: ${p[1]}`])); }
+  html += bloco("Criador: trama", "d10", [["1–2", "Trama nova (Ação + Tema)"], ["3–10", "Sorteie da lista de tramas, pelo peso"]]);
+  html += bloco("Criador: personagem no ponto", "d10", [["1–3", "Personagem novo (criador de personagem)"], ["4–10", "Sorteie da lista de personagens, pelo peso"]]);
+  html += bloco("Personagem: traço especial", "d20", TRACO_ESPECIAL.map((v, i) => [String(i + 1), v]));
+  html += bloco("Personagem: relação com você", "d10", RELACAO.map((v, i) => [String(i + 1), v]));
   for (const g of Object.keys(G)){
     for (const [k, r] of [["local", "Aventura: local"], ["antagonista", "Aventura: antagonista"], ["recompensa", "Aventura: recompensa"]]){
       const t = G[g][k], fx = faixas(t.length);
@@ -52,7 +70,7 @@ function renderTabelas(){
 }
 function renderTudo(){
   $("#sceneText").value = S.cenaEsperada || "";
-  renderControles(); renderListas(); aoMudarHistorico();
+  renderControles(); renderListas(); renderCriador(); aoMudarHistorico();
 }
 
 /* ---------- Oráculo ---------- */
@@ -70,8 +88,8 @@ async function eventoAleatorio(){
   const f = FOCO.find(x => r <= x[0]);
   Object.assign(ev, {foco: f[1], explicacao: f[2], rolagemFoco: r});
   itens.push({rotulo: "Foco", valor: f[1], detalhe: f[2], dado: 100, resultado: r});
-  if (f[3] === "npc" && S.personagens.length){ const p = await pickList(S.personagens, "Qual personagem"); ev.personagem = p.v; itens.push(item("Personagem", p)); }
-  if (f[3] === "fio" && S.fios.length){ const p = await pickList(S.fios, "Qual fio"); ev.fio = p.v; itens.push(item("Fio", p)); }
+  if (f[3] === "npc" && S.personagens.length){ const p = await pickPonderado(S.personagens, "Qual personagem"); ev.personagem = p.v; itens.push(item("Personagem", p)); }
+  if (f[3] === "fio" && S.fios.length){ const p = await pickPonderado(S.fios, "Qual trama"); ev.fio = p.v; itens.push(item("Trama", p)); }
   const a = await pick(T.acao, "Ação"), t = await pick(T.tema, "Tema");
   ev.acao = a.v; ev.tema = t.v;
   itens.push(item("Ação", a), item("Tema", t));
@@ -231,11 +249,20 @@ async function gerarAventura(){
       <h3 style="margin:6px 0 0">Roteiro em cinco cenas</h3>
       ${linhasHTML(cenas)}
       <div class="hstack">
-        <button class="btn small" id="advThread">Adicionar objetivo aos fios</button>
-        <button class="btn small ghost" id="advNpc">Adicionar antagonista aos personagens</button>
-      </div>`;
-    $("#advThread").onclick = () => { adicionar("fios", `${obj} (${titulo})`); $("#advThread").disabled = true; };
-    $("#advNpc").onclick = () => { adicionar("personagens", `${nomeAnt}, ${lowerFirst(ant)}`); $("#advNpc").disabled = true; };
+        <button class="btn small accent" id="advCriador">Levar para o Criador de aventura</button>
+        <button class="btn small ghost" id="advThread">Só adicionar o objetivo às tramas</button>
+        <button class="btn small ghost" id="advNpc">Só adicionar o antagonista aos personagens</button>
+      </div>
+      <p class="rule">“Levar para o Criador” coloca o objetivo nas tramas e o antagonista nos personagens, os dois com peso 2, e abre o Criador para gerar o primeiro ponto de virada.</p>`;
+    const tramaTxt = `${obj} (${titulo})`, antTxt = `${nomeAnt}, ${lowerFirst(ant)}`;
+    $("#advThread").onclick = () => { adicionar("fios", tramaTxt); $("#advThread").disabled = true; };
+    $("#advNpc").onclick = () => { adicionar("personagens", antTxt); $("#advNpc").disabled = true; };
+    $("#advCriador").onclick = () => {
+      adicionar("fios", tramaTxt, 2); adicionar("personagens", antTxt, 2);
+      const i = S.fios.findIndex(f => f.texto === tramaTxt);
+      location.hash = "criador";
+      setTimeout(() => { renderSeletorTrama(); if (i >= 0) $("#tramaSel").value = String(i); }, 0);
+    };
     registrar("aventura", "Aventura: " + titulo, it.concat(cenas));
   });
 }
@@ -281,20 +308,24 @@ async function gerarMonstro(){
 }
 
 /* ---------- Listas ---------- */
-function adicionar(lista, texto){
+/* Adiciona a uma lista. Se o texto já existe, só aumenta o peso. */
+function adicionar(lista, texto, peso = 1){
   texto = texto.trim(); if (!texto) return;
-  S[lista].push(texto); salvar(); renderListas();
+  const ja = S[lista].find(x => x.texto === texto);
+  if (ja) ja.peso = Math.min(PESO_MAX, Math.max(ja.peso, peso));
+  else S[lista].push({texto, peso: clamp(peso, 1, PESO_MAX)});
+  salvar(); renderListas();
 }
 async function sortearDe(lista, titulo){
   if (!S[lista].length) return;
   await emLote(async () => {
-    const p = await pickList(S[lista], titulo);
-    registrar("lista", titulo, [item(lista === "fios" ? "Fio" : "Personagem", p)]);
+    const p = await pickPonderado(S[lista], titulo);
+    registrar("lista", titulo, [item(lista === "fios" ? "Trama" : "Personagem", p)]);
   });
 }
 
 /* ---------- Navegação ---------- */
-const VIEWS = ["oraculo", "cena", "tabelas", "dados", "aventura", "monstro", "historico"];
+const VIEWS = ["oraculo", "cena", "criador", "aventura", "monstro", "tabelas", "dados", "historico"];
 function rota(){
   const h = location.hash.replace("#", "");
   const v = VIEWS.includes(h) ? h : "oraculo";
@@ -330,14 +361,27 @@ function ligar(){
   $("#monBtn").onclick = seguro(gerarMonstro);
   $("#threadForm").addEventListener("submit", e => { e.preventDefault(); adicionar("fios", $("#threadIn").value); $("#threadIn").value = ""; });
   $("#npcForm").addEventListener("submit", e => { e.preventDefault(); adicionar("personagens", $("#npcIn").value); $("#npcIn").value = ""; });
-  $("#threadPick").onclick = seguro(() => sortearDe("fios", "Fio sorteado"));
+  $("#threadPick").onclick = seguro(() => sortearDe("fios", "Trama sorteada"));
   $("#npcPick").onclick = seguro(() => sortearDe("personagens", "Personagem sorteado"));
   document.addEventListener("click", e => {
     const d = e.target.closest("[data-del]");
-    if (d){ S[d.dataset.del].splice(+d.dataset.i, 1); salvar(); renderListas(); }
+    if (d){ S[d.dataset.del].splice(+d.dataset.i, 1); editando = null; salvar(); renderListas(); return; }
+    const w = e.target.closest("[data-peso]");
+    if (w){ const it = S[w.dataset.peso][+w.dataset.i]; it.peso = it.peso >= PESO_MAX ? 1 : it.peso + 1; salvar(); renderListas(); $(`[data-peso="${w.dataset.peso}"][data-i="${w.dataset.i}"]`)?.focus(); return; }
+    const ed = e.target.closest("[data-edit]");
+    if (ed){ editando = {lista: ed.dataset.edit, i: +ed.dataset.i}; renderListas(); }
   });
+  document.addEventListener("submit", e => {
+    const f = e.target.closest("[data-editform]"); if (!f) return;
+    e.preventDefault();
+    const lista = f.dataset.editform, i = +f.dataset.i, novo = $("input", f).value.trim();
+    if (novo) S[lista][i].texto = novo;
+    editando = null; salvar(); renderListas();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && editando && e.target.closest("[data-editform]")){ editando = null; renderListas(); } });
   $("#noteBtn").onclick = () => { const t = $("#noteIn").value.trim(); if (!t) return; registrar("nota", "Anotação", [], {nota: t}); $("#noteIn").value = ""; };
   ligarHistorico();
+  ligarCriador();
   window.addEventListener("hashchange", rota);
 }
 

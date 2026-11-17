@@ -77,6 +77,22 @@ async function pickList(lista, rotulo){
     if (r <= n) return {v: lista[r - 1], d, r};
   }
 }
+/* Listas com peso: cada item ocupa "peso" posições. Devolve {v: texto, i: índice, d, r}. */
+function posicoesPonderadas(lista){
+  const pos = [];
+  lista.forEach((it, i) => { for (let k = 0; k < (it.peso || 1); k++) pos.push(i); });
+  return pos;
+}
+function faixasPonderadas(lista){
+  let a = 1;
+  return lista.map(it => { const p = it.peso || 1, txt = p === 1 ? String(a) : `${a}–${a + p - 1}`; a += p; return txt; });
+}
+async function pickPonderado(lista, rotulo){
+  const pos = posicoesPonderadas(lista);
+  const p = await pickList(pos, rotulo);
+  return {v: lista[p.v].texto, i: p.v, d: p.d, r: p.r};
+}
+
 function faixas(n){
   const d = dadoPara(n);
   if (d === n) return Array.from({length: n}, (_, i) => String(i + 1));

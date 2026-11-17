@@ -14,7 +14,7 @@
   <header class="top">
     <div class="brand">
       <h1>Mestre Solo</h1>
-      <p>Oráculo · cenas · eventos · geradores</p>
+      <p>Oráculo · cenas · criador de aventura · geradores</p>
     </div>
     <div class="controls">
       <div class="ctl">
@@ -47,10 +47,11 @@
   <nav class="tabs" aria-label="Seções">
     <a href="#oraculo" data-view="oraculo">Oráculo</a>
     <a href="#cena" data-view="cena">Cenas</a>
+    <a href="#criador" data-view="criador">Criador de aventura</a>
+    <a href="#aventura" data-view="aventura">Aventura rápida</a>
+    <a href="#monstro" data-view="monstro">Monstro</a>
     <a href="#tabelas" data-view="tabelas">Tabelas</a>
     <a href="#dados" data-view="dados">Dados</a>
-    <a href="#aventura" data-view="aventura">Aventura</a>
-    <a href="#monstro" data-view="monstro">Monstro</a>
     <a href="#historico" data-view="historico">Histórico</a>
   </nav>
 
@@ -96,8 +97,10 @@
         </div>
         <div class="hstack">
           <button class="btn accent" id="sceneBtn">Testar cena (d10)</button>
+          <button class="btn ghost" id="sceneVirada">Gerar ponto de virada</button>
         </div>
         <div class="out" id="sceneOut"></div>
+        <div class="out" id="sceneViradaOut"></div>
         <div class="panel" style="background:var(--paper)">
           <h3>Encerrar a cena</h3>
           <p class="rule" style="margin-bottom:12px">No fim de cada cena, avalie quem estava no comando. Isso ajusta o Fator de Caos e avança para a próxima cena.</p>
@@ -149,11 +152,56 @@
         </div>
       </section>
 
+      <!-- CRIADOR DE AVENTURA -->
+      <section class="view panel stack" id="v-criador" hidden>
+        <div>
+          <h2>Criador de aventura</h2>
+          <p class="lead">Monte a história em pontos de virada. Cada ponto de virada pega uma trama e sorteia até cinco pontos de trama, puxados pelos temas que você priorizou. Tramas e personagens vêm das listas da lateral, onde o peso define a chance de cada um voltar.</p>
+        </div>
+        <ol class="howto">
+          <li><b>Ordene os temas</b> pelo tipo de história que você quer jogar.</li>
+          <li><b>Gere um ponto de virada</b>, ou crie uma Aventura rápida e use “Levar para o Criador”.</li>
+          <li><b>Jogue as cenas</b> com o oráculo para descobrir os detalhes de cada ponto.</li>
+          <li><b>Quando a história pedir uma mudança</b>, gere o próximo ponto de virada (também dá para fazer isso na aba Cenas).</li>
+        </ol>
+        <div class="split">
+          <div class="panel" style="background:var(--paper)">
+            <h3>Temas por prioridade</h3>
+            <p class="rule" style="margin-bottom:8px">O tema de cada ponto sai no d10. Os primeiros aparecem mais.</p>
+            <ul class="list temas" id="temaList"></ul>
+            <button class="btn small ghost" id="temaShuffle">Sortear a ordem</button>
+          </div>
+          <div class="panel stack" style="background:var(--paper);gap:12px">
+            <h3>Ponto de virada <span class="count" id="viradaNum">1</span></h3>
+            <div>
+              <label class="lab" for="tramaSel">Trama</label>
+              <select class="inp" id="tramaSel"></select>
+            </div>
+            <label class="check"><input type="checkbox" id="reforcar"> Aumentar o peso de quem aparecer</label>
+            <button class="btn accent" id="viradaBtn">Gerar ponto de virada</button>
+          </div>
+        </div>
+        <div class="out" id="viradaOut"></div>
+        <div class="split">
+          <div class="panel stack" style="gap:12px">
+            <h3>Criador de personagem</h3>
+            <p class="rule">Papel, jeito, aparência, traço especial, motivação e relação com você.</p>
+            <label class="check"><input type="checkbox" id="addPers" checked> Adicionar à lista de personagens</label>
+            <button class="btn" id="persBtn">Criar personagem</button>
+            <div class="out" id="persOut"></div>
+          </div>
+          <div class="panel">
+            <h3>Pontos de virada da aventura</h3>
+            <ol class="vlist" id="viradaLista"></ol>
+          </div>
+        </div>
+      </section>
+
       <!-- AVENTURA -->
       <section class="view panel stack" id="v-aventura" hidden>
         <div>
-          <h2>Gerador de aventuras</h2>
-          <p class="lead">Gera um gancho, quem pede ajuda, o objetivo, o lugar, o antagonista e a complicação, mais um roteiro em cinco cenas para guiar a sessão.</p>
+          <h2>Aventura rápida</h2>
+          <p class="lead">Uma aventura pronta em um clique: gancho, quem pede ajuda, o objetivo, o lugar, o antagonista e a complicação, mais um roteiro em cinco cenas para guiar a sessão.</p>
         </div>
         <div class="hstack">
           <div class="seg" role="group" aria-label="Gênero" id="genreSeg">
@@ -221,14 +269,15 @@
 
     <aside class="side">
       <section class="panel">
-        <h3>Fios da história</h3>
+        <h3>Tramas</h3>
+        <p class="rule" style="font-size:13.5px;margin:-4px 0 6px">● peso no sorteio · ✎ renomear</p>
         <ul class="list" id="threadList"></ul>
         <form class="addrow" id="threadForm" autocomplete="off">
-          <label for="threadIn" style="position:absolute;left:-9999px">Novo fio</label>
-          <input class="inp" id="threadIn" placeholder="Novo objetivo ou mistério">
+          <label for="threadIn" style="position:absolute;left:-9999px">Nova trama</label>
+          <input class="inp" id="threadIn" placeholder="Nova trama: objetivo ou mistério">
           <button class="btn small" type="submit">Adicionar</button>
         </form>
-        <div class="hstack" style="margin-top:8px"><button class="btn small ghost" id="threadPick">Sortear fio</button></div>
+        <div class="hstack" style="margin-top:8px"><button class="btn small ghost" id="threadPick">Sortear trama</button></div>
       </section>
       <section class="panel">
         <h3>Personagens</h3>
@@ -276,6 +325,7 @@
 <script src="js/estado.js"></script>
 <script src="js/dados.js"></script>
 <script src="js/historico.js"></script>
+<script src="js/criador.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

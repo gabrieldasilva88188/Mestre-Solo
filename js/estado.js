@@ -4,18 +4,23 @@
    Formato do arquivo JSON (veja exemplos/sessao-exemplo.json):
    {
      "formato": "mestre-solo/sessao",
-     "versao": 1,
+     "versao": 2,
      "exportadoEm": "ISO 8601",
-     "estado":   { caos, cena, modoDados, genero, probabilidade, nivelMonstro, cenaEsperada, fios[], personagens[] },
+     "estado":   { caos, cena, modoDados, genero, probabilidade, nivelMonstro, cenaEsperada,
+                   temas[5], reforcarPeso, fios[{texto, peso}], personagens[{texto, peso}] },
      "eventos":  [ { id, quando, cena, origem, foco, explicacao, acao, tema, personagem?, fio?, rolagemFoco } ],
-     "historico":[ { id, quando, cena, tipo, titulo, itens[{rotulo, valor, detalhe?, dado?, resultado?, dados?}], nota?, eventoId? } ]
+     "viradas":  [ { id, quando, cena, numero, trama, tramaNova, pontos[{n, tema, nome, descricao, especial?, personagens[]}] } ],
+     "historico":[ { id, quando, cena, tipo, titulo, itens[{rotulo, valor, detalhe?, dado?, resultado?, dados?}], nota?, eventoId?, viradaId? } ]
    }
+   A versão 1 (fios e personagens como texto simples, sem temas e viradas) também é aceita ao carregar.
 */
 
 const CHAVE = "mestre-solo-v2";
 const CHAVE_ANTIGA = "mestre-solo-v1";
 const FORMATO = "mestre-solo/sessao";
-const VERSAO = 1;
+const VERSAO = 2;
+const PESO_MAX = 3;
+const TEMAS_PADRAO = ["acao", "tensao", "misterio", "social", "pessoal"];
 const LIMITE_HISTORICO = 2000;
 
 const TIPOS = {
@@ -26,6 +31,8 @@ const TIPOS = {
   dado: "Rolagem",
   aventura: "Aventura",
   monstro: "Monstro",
+  virada: "Ponto de virada",
+  personagem: "Personagem novo",
   lista: "Sorteio",
   nota: "Anotação"
 };
@@ -34,7 +41,8 @@ const ORIGENS = {oraculo: "Do oráculo", cena: "Interrupção de cena", manual: 
 function estadoInicial(){
   return {
     caos: 5, cena: 1, modo: "site", prob: 4, genero: "fantasia", nivelMonstro: 0, cenaEsperada: "",
-    fios: [], personagens: [], eventos: [], historico: []
+    temas: TEMAS_PADRAO.slice(), reforcar: true,
+    fios: [], personagens: [], eventos: [], viradas: [], historico: []
   };
 }
 let S = estadoInicial();
@@ -52,8 +60,8 @@ function carregar(){
 
 function exemplo(){
   const s = estadoInicial();
-  s.fios = ["Descobrir quem incendiou o moinho"];
-  s.personagens = ["Bento, o moleiro", "Irmã Odila, curandeira"];
+  s.fios = [{texto: "Descobrir quem incendiou o moinho", peso: 2}];
+  s.personagens = [{texto: "Bento, o moleiro", peso: 1}, {texto: "Irmã Odila, curandeira", peso: 2}];
   const t = agoraISO(), idEv = novoId();
   s.eventos = [{id: idEv, quando: t, cena: 1, origem: "oraculo", foco: "Um personagem age", explicacao: "Alguém já conhecido toma uma iniciativa própria.", personagem: "Irmã Odila, curandeira", acao: "Esconder", tema: "Segredo", rolagemFoco: 22, exemplo: true}];
   s.historico = [
@@ -89,6 +97,7 @@ function apagarRegistro(id){
   const e = S.historico.find(x => x.id === id);
   S.historico = S.historico.filter(x => x.id !== id);
   if (e && e.eventoId) S.eventos = S.eventos.filter(x => x.id !== e.eventoId);
+  if (e && e.viradaId) S.viradas = S.viradas.filter(x => x.id !== e.viradaId);
   salvar();
 }
 
@@ -100,16 +109,22 @@ function sessaoComoObjeto(){
     exportadoEm: agoraISO(),
     estado: {
       caos: S.caos, cena: S.cena, modoDados: S.modo, genero: S.genero, probabilidade: S.prob,
-      nivelMonstro: S.nivelMonstro, cenaEsperada: S.cenaEsperada, fios: S.fios, personagens: S.personagens
+      nivelMonstro: S.nivelMonstro, cenaEsperada: S.cenaEsperada, temas: S.temas, reforcarPeso: S.reforcar,
+      fios: S.fios, personagens: S.personagens
     },
     eventos: S.eventos,
+    viradas: S.viradas,
     historico: S.historico
   };
 }
 function sessaoComoJSON(){ return JSON.stringify(sessaoComoObjeto(), null, 2); }
 
 const inteiro = (v, padrao) => Number.isInteger(+v) && v !== "" && v !== null ? +v : padrao;
-const listaDeTextos = a => Array.isArray(a) ? a.filter(x => typeof x === "string" && x.trim()).map(x => x.slice(0, 300)) : [];
+/* Aceita ["texto", ...] (versão 1) ou [{texto, peso}, ...] (versão 2). */
+const listaPonderada = a => Array.isArray(a) ? a.map(x => typeof x === "string" ? {texto: x} : x)
+  .filter(x => x && typeof x.texto === "string" && x.texto.trim())
+  .map(x => ({texto: x.texto.slice(0, 300), peso: clamp(inteiro(x.peso, 1), 1, PESO_MAX)})) : [];
+const temasValidos = t => Array.isArray(t) && t.length === 5 && TEMAS_PADRAO.every(k => t.includes(k)) ? t.slice() : TEMAS_PADRAO.slice();
 
 function limparItens(itens){
   if (!Array.isArray(itens)) return [];
@@ -132,7 +147,7 @@ function lerSessao(texto){
   return validarEstado({
     caos: e.caos, cena: e.cena, modo: e.modoDados, genero: e.genero, prob: e.probabilidade,
     nivelMonstro: e.nivelMonstro, cenaEsperada: e.cenaEsperada, fios: e.fios, personagens: e.personagens,
-    eventos: o.eventos, historico: o.historico
+    temas: e.temas, reforcar: e.reforcarPeso, eventos: o.eventos, viradas: o.viradas, historico: o.historico
   });
 }
 function validarEstado(o){
@@ -144,8 +159,18 @@ function validarEstado(o){
   s.prob = clamp(inteiro(o.prob, 4), 0, LIK.length - 1);
   s.nivelMonstro = clamp(inteiro(o.nivelMonstro, 0), 0, 10);
   s.cenaEsperada = String(o.cenaEsperada ?? "");
-  s.fios = listaDeTextos(o.fios);
-  s.personagens = listaDeTextos(o.personagens);
+  s.fios = listaPonderada(o.fios);
+  s.personagens = listaPonderada(o.personagens);
+  s.temas = temasValidos(o.temas);
+  s.reforcar = o.reforcar !== false;
+  s.viradas = Array.isArray(o.viradas) ? o.viradas.filter(x => x && typeof x === "object").map(x => ({
+    id: String(x.id || novoId()), quando: String(x.quando || agoraISO()), cena: Math.max(1, inteiro(x.cena, 1)),
+    numero: Math.max(1, inteiro(x.numero, 1)), trama: String(x.trama ?? ""), tramaNova: !!x.tramaNova,
+    pontos: Array.isArray(x.pontos) ? x.pontos.filter(p => p && typeof p === "object").map(p => ({
+      n: inteiro(p.n, 0), tema: TEMAS[p.tema] ? p.tema : "acao", nome: String(p.nome ?? ""), descricao: String(p.descricao ?? ""),
+      ...(p.especial ? {especial: String(p.especial)} : {}), personagens: listaPonderada(p.personagens).map(c => c.texto)
+    })) : []
+  })) : [];
   s.eventos = Array.isArray(o.eventos) ? o.eventos.filter(x => x && typeof x === "object").map(x => ({
     id: String(x.id || novoId()), quando: String(x.quando || agoraISO()), cena: Math.max(1, inteiro(x.cena, 1)),
     origem: ORIGENS[x.origem] ? x.origem : "manual", foco: String(x.foco ?? ""), explicacao: String(x.explicacao ?? ""),
@@ -160,6 +185,7 @@ function validarEstado(o){
     };
     if (h.nota) r.nota = String(h.nota);
     if (h.eventoId) r.eventoId = String(h.eventoId);
+    if (h.viradaId) r.viradaId = String(h.viradaId);
     return r;
   }).slice(-LIMITE_HISTORICO);
   return s;
